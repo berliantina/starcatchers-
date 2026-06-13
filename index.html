@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Star Catcher 3D</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<!-- ═══════════ THREE.JS CANVASES ═══════════ -->
+<canvas id="game-canvas"></canvas>
+<canvas id="float-canvas"></canvas>
+<div id="damage-flash"></div>
+
+<!-- Custom cursor (shown while playing) -->
+<div id="custom-cursor">
+  <div class="cursor-ring"></div>
+  <div class="cursor-dot"></div>
+</div>
+
+<!-- Mouse hint shown briefly at game start -->
+<div id="mouse-hint">🖱 Move mouse to steer · Click to pause</div>
+
+<!-- ═══════════ HOME SCREEN ═══════════ -->
+<div id="screen-home" class="screen">
+  <div class="home-logo-wrap">
+    <span class="home-star-icon">✦</span>
+    <h1 class="home-title">STAR CATCHER 3D</h1>
+    <p class="home-subtitle">Grafika Komputer · Three.js · PTI FKIP UNILA</p>
+  </div>
+
+  <div class="home-stats">
+    <div class="stat-chip">🏆 Best: <span class="val" id="home-hs">0</span></div>
+    <div class="stat-chip">💰 Coins: <span class="val" id="home-coins">0</span></div>
+    <div class="stat-chip">🎮 Played: <span class="val" id="home-played">0</span></div>
+  </div>
+
+  <!-- Skin selector -->
+  <div style="text-align:center; margin-bottom:6px;">
+    <span style="font-size:0.7rem; font-weight:700; color:var(--sky-deep); letter-spacing:0.15em; text-transform:uppercase;">SELECT BASKET SKIN</span>
+  </div>
+  <div class="skin-row" id="skin-row"></div>
+
+  <div class="menu-btns">
+    <button class="btn btn-primary" id="btn-play">▶ &nbsp; PLAY GAME</button>
+    <button class="btn btn-secondary" id="btn-instructions">📖 &nbsp; PETUNJUK</button>
+    <button class="btn btn-secondary" id="btn-highscore">🏆 &nbsp; HIGH SCORE</button>
+  </div>
+</div>
+
+<!-- ═══════════ INSTRUCTIONS MODAL ═══════════ -->
+<div id="modal-instructions" class="modal-panel hidden">
+  <div class="modal-box">
+    <button class="close-btn" id="close-instructions">✕</button>
+    <div class="modal-title">📖 PETUNJUK BERMAIN</div>
+
+    <div class="inst-section-title">Kontrol</div>
+    <div class="key-row"><span class="key">A</span><span class="key">D</span> atau <span class="key">←</span><span class="key">→</span> Gerak Kiri / Kanan</div>
+    <div class="key-row"><span class="key">P</span> Pause / Resume</div>
+
+    <div class="inst-section-title">Objek 3D</div>
+    <div class="inst-grid">
+      <div class="inst-card"><span class="inst-card-icon">⭐</span><div class="inst-card-label">STAR</div><div class="inst-card-desc">Icosahedron · +1 Poin</div></div>
+      <div class="inst-card"><span class="inst-card-icon">💎</span><div class="inst-card-label">DIAMOND</div><div class="inst-card-desc">Octahedron · +2 Poin</div></div>
+      <div class="inst-card"><span class="inst-card-icon">❤️</span><div class="inst-card-label">HEART</div><div class="inst-card-desc">Extrude · +3 Poin</div></div>
+      <div class="inst-card"><span class="inst-card-icon">👑</span><div class="inst-card-label">CROWN</div><div class="inst-card-desc">Custom · +5 Poin</div></div>
+      <div class="inst-card"><span class="inst-card-icon">🌑</span><div class="inst-card-label">DARK ORB</div><div class="inst-card-desc">Hindari! −1 Nyawa</div></div>
+      <div class="inst-card"><span class="inst-card-icon">🟡</span><div class="inst-card-label">COIN</div><div class="inst-card-desc">+5 Koin untuk beli skin</div></div>
+    </div>
+
+    <div class="inst-section-title">Power-Up</div>
+    <div style="font-size:0.8rem; color:var(--text-mid); line-height:1.7;">
+      🛡 <b>Shield</b> – Kebal 1 serangan (10 detik)<br/>
+      ⚡ <b>Magnet</b> – Menarik objek ke basket (8 detik)<br/>
+      ⏱ <b>Slow Mo</b> – Memperlambat objek (5 detik)<br/>
+      💰 <b>Double Score</b> – Skor x2 (10 detik)<br/>
+      🔥 <b>Combo Boost</b> – Combo langsung x5 (sekali)
+    </div>
+
+    <div class="inst-section-title">Combo & Level</div>
+    <div style="font-size:0.8rem; color:var(--text-mid); line-height:1.7;">
+      Tangkap berturutan untuk combo. Combo x2→x3→x5→x10!<br/>
+      10 Level · Setiap 20 poin naik level · Boss tiap level 5 & 10.
+    </div>
+
+    <div style="margin-top:18px;">
+      <button class="btn btn-primary" id="close-inst-btn" style="width:100%">MENGERTI!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ HIGH SCORE MODAL ═══════════ -->
+<div id="modal-highscore" class="modal-panel hidden">
+  <div class="modal-box">
+    <button class="close-btn" id="close-highscore">✕</button>
+    <div class="modal-title">🏆 HIGH SCORE</div>
+    <div id="hs-content"></div>
+    <div style="margin-top:20px; display:flex; gap:8px;">
+      <button class="btn btn-danger" id="clear-hs" style="flex:1; font-size:0.72rem;">RESET</button>
+      <button class="btn btn-primary" id="close-hs-btn" style="flex:2;">TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ HUD (in-game) ═══════════ -->
+<div id="hud" class="hidden">
+  <div class="hud-group">
+    <div class="hud-block">
+      <span class="hud-label">Score</span>
+      <span class="hud-value" id="hud-score" style="color:var(--gold-deep)">0</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Best</span>
+      <span class="hud-value" id="hud-best">0</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Coin</span>
+      <span class="hud-value" id="hud-coins" style="color:var(--gold-deep)">0</span>
+    </div>
+  </div>
+
+  <div class="hud-group" style="flex-direction:column; align-items:center; gap:5px;">
+    <div class="hud-block" style="min-width:90px;">
+      <span class="hud-label">Level</span>
+      <span class="hud-value" id="hud-level">1</span>
+      <div class="hud-level-bar"><div class="hud-level-fill" id="hud-level-bar" style="width:0%"></div></div>
+    </div>
+    <div class="hud-block" style="min-width:90px;">
+      <span class="hud-label">Combo</span>
+      <span class="hud-value" id="hud-combo" style="color:var(--pink-hot)">x1</span>
+    </div>
+  </div>
+
+  <div class="hud-group" style="flex-direction:column; align-items:flex-end; gap:5px;">
+    <div class="hud-block">
+      <span class="hud-label">Lives</span>
+      <span class="hud-value" id="hud-lives-display" style="font-size:1rem">❤️❤️❤️</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Time</span>
+      <span class="hud-value" id="hud-time" style="color:var(--cyan)">0</span>
+    </div>
+  </div>
+</div>
+
+<button id="btn-pause" class="hidden" title="Pause (P)">⏸</button>
+
+<!-- Power-up active bar -->
+<div id="powerup-bar"></div>
+
+<!-- Mission panel -->
+<div id="mission-panel" class="hidden"></div>
+
+<!-- Boss HP -->
+<div id="boss-hpbar">
+  <div class="boss-hpbar-title">👹 BOSS — <span id="boss-name">???</span></div>
+  <div class="boss-hpbar-wrap"><div class="boss-hpbar-fill" id="boss-hpbar-fill" style="width:100%"></div></div>
+</div>
+
+<!-- Combo display -->
+<div id="combo-display">
+  <div class="combo-multiplier" id="combo-text">COMBO x3!</div>
+  <div class="combo-label">COMBO BONUS</div>
+</div>
+
+<!-- Level Up notification -->
+<div id="level-up-notif">⬆ LEVEL UP!</div>
+<!-- Mission notification -->
+<div id="mission-notif">✅ MISI SELESAI!</div>
+
+<!-- ═══════════ PAUSE SCREEN ═══════════ -->
+<div id="screen-pause" class="screen hidden">
+  <div class="pause-title">⏸ PAUSED</div>
+  <div class="pause-stat-row">
+    <div class="pause-stat"><div class="pause-stat-val" id="pause-score">0</div><div class="pause-stat-lbl">Score</div></div>
+    <div class="pause-stat"><div class="pause-stat-val" id="pause-level">1</div><div class="pause-stat-lbl">Level</div></div>
+    <div class="pause-stat"><div class="pause-stat-val" id="pause-lives">3</div><div class="pause-stat-lbl">Lives</div></div>
+    <div class="pause-stat"><div class="pause-stat-val" id="pause-coins">0</div><div class="pause-stat-lbl">Coins</div></div>
+  </div>
+  <div class="pause-btns">
+    <button class="btn btn-primary" id="btn-resume">▶ RESUME</button>
+    <button class="btn btn-secondary" id="btn-pause-home">🏠 MENU UTAMA</button>
+  </div>
+</div>
+
+<!-- ═══════════ GAME OVER SCREEN ═══════════ -->
+<div id="screen-gameover" class="screen hidden">
+  <div class="go-title" id="go-title">GAME OVER</div>
+  <div class="new-record-badge hidden" id="new-record-badge">🏆 NEW RECORD!</div>
+  <div class="go-score-block">
+    <div class="go-score-label">FINAL SCORE</div>
+    <div class="go-score-val" id="go-score">0</div>
+  </div>
+  <div class="go-stats">
+    <div class="go-stat"><div class="go-stat-val" id="go-highscore">0</div><div class="go-stat-lbl">Best</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="go-level">1</div><div class="go-stat-lbl">Level</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="go-combo">x1</div><div class="go-stat-lbl">Combo</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="go-coins">0</div><div class="go-stat-lbl">Coins</div></div>
+  </div>
+  <div class="go-btns">
+    <button class="btn btn-primary" id="btn-play-again">▶ PLAY AGAIN</button>
+    <button class="btn btn-gold" id="btn-go-home">🏠 MENU UTAMA</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     THREE.JS + GAME SCRIPT
+═══════════════════════════════════════ -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
